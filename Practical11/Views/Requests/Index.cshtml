@@ -1,0 +1,146 @@
+﻿@model IEnumerable<Practical11.Models.CampusServiceRequest>
+@{
+    ViewData["Title"] = "Service Request Dashboard";
+}
+
+<div class="container mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4><strong>Smart Campus</strong> Service Portal</h4>
+        <div>
+            <a asp-action="Index" class="me-3 text-decoration-none">Dashboard</a>
+            <a asp-action="Create" class="me-3 text-decoration-none">New Request</a>
+            <a href="/api/requests" target="_blank" class="text-decoration-none">API</a>
+        </div>
+    </div>
+
+    <div class="p-4 mb-4 text-white rounded-3" style="background: linear-gradient(90deg, #1e3a8a, #2563eb);">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <small class="text-uppercase opacity-75">Campus Operations</small>
+                <h2 class="mb-1">Service Request Dashboard</h2>
+                <p class="mb-0 opacity-75">Raise a request, follow its progress, and keep campus services moving.</p>
+            </div>
+            <a asp-action="Create" class="btn btn-light fw-semibold">+ Create Request</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card p-3 shadow-sm">
+                <small class="text-muted">Total requests</small>
+                <h3 class="mb-0">@ViewBag.TotalCount</h3>
+                <small class="text-muted">All submitted requests</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-3 shadow-sm">
+                <small class="text-muted">Pending</small>
+                <h3 class="mb-0">@ViewBag.PendingCount</h3>
+                <small class="text-muted">Awaiting action</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-3 shadow-sm">
+                <small class="text-muted">In progress</small>
+                <h3 class="mb-0">@ViewBag.InProgressCount</h3>
+                <small class="text-muted">Currently being handled</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-3 shadow-sm">
+                <small class="text-muted">Resolved</small>
+                <h3 class="mb-0">@ViewBag.ResolvedCount</h3>
+                <small class="text-muted">Successfully completed</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-4 shadow-sm">
+        <h5>Campus requests</h5>
+        <p class="text-muted small">Search and manage submitted service requests.</p>
+
+        <form method="get" asp-action="Index" class="row g-2 mb-3">
+            <div class="col-md-7">
+                <input type="text" name="search" value="@ViewBag.Search" class="form-control"
+                       placeholder="Search student, title, category or email" />
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select">
+                    <option value="All" selected="@(ViewBag.Status == null || ViewBag.Status == "All")">All statuses</option>
+                    <option value="Pending" selected="@(ViewBag.Status == "Pending")">Pending</option>
+                    <option value="In Progress" selected="@(ViewBag.Status == "In Progress")">In Progress</option>
+                    <option value="Resolved" selected="@(ViewBag.Status == "Resolved")">Resolved</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100">Apply filters</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+            </div>
+        </form>
+
+        <table class="table align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>REQUEST</th>
+                    <th>STUDENT</th>
+                    <th>CATEGORY</th>
+                    <th>PRIORITY</th>
+                    <th>STATUS</th>
+                    <th>DATE</th>
+                    <th>ACTIONS</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">
+                            No requests found. Create the first campus service request.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                <strong>#@item.Id - @item.Title</strong><br />
+                                <small class="text-muted">@item.Department</small>
+                            </td>
+                            <td>
+                                @item.StudentName<br />
+                                <small class="text-muted">@item.Email</small>
+                            </td>
+                            <td>@item.Category</td>
+                            <td>
+                                <span class="badge @(item.Priority == "High" ? "bg-danger" : item.Priority == "Medium" ? "bg-warning text-dark" : "bg-secondary")">
+                                    @item.Priority
+                                </span>
+                            </td>
+                            <td>
+                                <form asp-action="UpdateStatus" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <select name="status" onchange="this.form.submit()" class="form-select form-select-sm">
+                                        <option value="Pending" selected="@(item.Status == "Pending")">Pending</option>
+                                        <option value="In Progress" selected="@(item.Status == "In Progress")">In Progress</option>
+                                        <option value="Resolved" selected="@(item.Status == "Resolved")">Resolved</option>
+                                    </select>
+                                </form>
+                            </td>
+                            <td>@item.CreatedAt.ToString("dd MMM yyyy")</td>
+                            <td>
+                                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-link text-decoration-none">View</a>
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-link text-decoration-none">Edit</a>
+                                <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Delete this request?');">
+                                    <button type="submit" class="btn btn-sm btn-link text-danger text-decoration-none">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
